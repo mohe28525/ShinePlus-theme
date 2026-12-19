@@ -1,0 +1,388 @@
+import { describe, expect, it } from "vitest";
+import {
+  DEFAULT_THEME_SETTINGS,
+  MAX_FIXED_FAKE_PING_LINES,
+  canViewCosts,
+  normalizeThemeSettings,
+  shouldShowAdminEntry,
+} from "@/utils/themeSettings";
+import { DEFAULT_BACKGROUND_VIDEO_URL } from "@/utils/background";
+
+describe("normalizeThemeSettings", () => {
+  it("defaults to image mode with the bundled desktop video ready to enable", () => {
+    const settings = normalizeThemeSettings({});
+
+    expect(settings.backgroundMediaType).toBe("image");
+    expect(settings.backgroundVideo).toBe(DEFAULT_BACKGROUND_VIDEO_URL);
+    expect(settings.backgroundVideoDark).toBe("");
+    expect(settings.backgroundMediaType).toBe(DEFAULT_THEME_SETTINGS.backgroundMediaType);
+    expect(settings.backgroundVideo).toBe(DEFAULT_THEME_SETTINGS.backgroundVideo);
+    expect(normalizeThemeSettings({ backgroundVideo: "" }).backgroundVideo).toBe(
+      DEFAULT_BACKGROUND_VIDEO_URL,
+    );
+  });
+
+  it("keeps ambient effects opt-in and normalizes the selected preset", () => {
+    const defaults = normalizeThemeSettings({});
+    expect(defaults.enableAmbientEffect).toBe(false);
+    expect(defaults.ambientEffect).toBe("sakura");
+
+    expect(
+      normalizeThemeSettings({
+        enableAmbientEffect: true,
+        ambientEffect: "leaves",
+      }),
+    ).toMatchObject({
+      enableAmbientEffect: true,
+      ambientEffect: "leaves",
+    });
+    expect(normalizeThemeSettings({ ambientEffect: "unknown" } as never).ambientEffect).toBe(
+      "sakura",
+    );
+    expect(normalizeThemeSettings({ ambientEffect: "fireflies" } as never).ambientEffect).toBe(
+      "sakura",
+    );
+    expect(normalizeThemeSettings({ enableAmbientEffect: "yes" } as never).enableAmbientEffect).toBe(
+      false,
+    );
+  });
+
+  it("normalizes the light and dark video fields independently", () => {
+    const light = "https://cdn.example/day.mp4?Policy=a(b)&Signature=x%2By%3D";
+    const dark = "/media/night%20sky.mp4?token=a%7Cb";
+    const settings = normalizeThemeSettings({
+      backgroundMediaType: "video",
+      backgroundVideo: `  ${light}  `,
+      backgroundVideoDark: `  ${dark}  `,
+    });
+
+    expect(settings.backgroundMediaType).toBe("video");
+    expect(settings.backgroundVideo).toBe(light);
+    expect(settings.backgroundVideoDark).toBe(dark);
+  });
+
+  it("keeps the background mask off by default and clamps each appearance", () => {
+    const defaults = normalizeThemeSettings({});
+    expect(defaults.backgroundScrim).toBe(0);
+    expect(defaults.backgroundScrimDark).toBe(0);
+
+    const masked = normalizeThemeSettings({
+      backgroundScrim: 25.4,
+      backgroundScrimDark: "60",
+    } as never);
+    expect(masked.backgroundScrim).toBe(25);
+    expect(masked.backgroundScrimDark).toBe(60);
+
+    expect(normalizeThemeSettings({ backgroundScrimDark: 999 } as never).backgroundScrimDark).toBe(
+      100,
+    );
+    expect(normalizeThemeSettings({ backgroundScrimDark: -5 } as never).backgroundScrimDark).toBe(
+      0,
+    );
+  });
+
+  it("does not migrate a pipe-delimited video value", () => {
+    const settings = normalizeThemeSettings({
+      backgroundVideo: "/light.mp4|/dark.mp4",
+      backgroundVideoDark: "/night.mp4",
+    });
+
+    expect(settings.backgroundVideo).toBe(DEFAULT_BACKGROUND_VIDEO_URL);
+    expect(settings.backgroundVideoDark).toBe("/night.mp4");
+  });
+
+  it("falls unknown media types back to image and rejects unsafe video URLs", () => {
+    const settings = normalizeThemeSettings({
+      backgroundMediaType: "animation",
+      backgroundVideo: "javascript:alert(1)",
+    } as never);
+
+    expect(settings.backgroundMediaType).toBe("image");
+    expect(settings.backgroundVideo).toBe(DEFAULT_BACKGROUND_VIDEO_URL);
+    expect(settings.backgroundVideoDark).toBe("");
+  });
+
+  it("keeps mini and falls unknown saved view modes back to medium", () => {
+    const settings = normalizeThemeSettings({
+      desktopNodeViewMode: "retired-view",
+      mobileNodeViewMode: "retired-view",
+    } as never);
+
+    expect(settings.desktopNodeViewMode).toBe("medium");
+    expect(settings.mobileNodeViewMode).toBe("medium");
+    // 旧配置里存的 "compact"（小卡改名前的键）归一化成中卡，完成重命名迁移。
+    expect(
+      normalizeThemeSettings({ desktopNodeViewMode: "compact" } as never)
+        .desktopNodeViewMode,
+    ).toBe("medium");
+    expect(normalizeThemeSettings({ desktopNodeViewMode: "mini" }).desktopNodeViewMode).toBe(
+      "mini",
+    );
+    expect(normalizeThemeSettings({ mobileNodeViewMode: "mini" }).mobileNodeViewMode).toBe("mini");
+    expect(normalizeThemeSettings({ mobileNodeViewMode: "list" }).mobileNodeViewMode).toBe(
+      "medium",
+    );
+  });
+
+  it("defaults overview ratings on unless explicitly disabled", () => {
+    expect(normalizeThemeSettings({}).showOverviewRatings).toBe(true);
+    expect(normalizeThemeSettings({ showOverviewRatings: false }).showOverviewRatings).toBe(false);
+  });
+
+  it("normalizes homepage multi-ping tasks while preserving an enabled draft for repair", () => {
+    expect(normalizeThemeSettings({}).enableHomepageMultiPing).toBe(false);
+    expect(
+      normalizeThemeSettings({
+        enableHomepageMultiPing: true,
+        homepageMultiPingTaskIds: [3, 1],
+      }).enableHomepageMultiPing,
+    ).toBe(true);
+
+    const resolved = normalizeThemeSettings({
+      enableHomepageMultiPing: true,
+      homepageMultiPingTaskIds: [3, 1, 3, 2, 4],
+    });
+    expect(resolved.enableHomepageMultiPing).toBe(true);
+    expect(resolved.homepageMultiPingTaskIds).toEqual([3, 1, 2, 4]);
+  });
+
+  it("normalizes per-node multi-ping overrides of different lengths", () => {
+    const resolved = normalizeThemeSettings({
+      homepageMultiPingNodeTaskIds: {
+        "node-a": [4, 2, 3],
+        "node-b": [1, 1, 2],
+      },
+    });
+
+    expect(resolved.homepageMultiPingNodeTaskIds).toEqual({
+      "node-a": [4, 2, 3],
+      "node-b": [1, 2],
+    });
+    expect(normalizeThemeSettings({}).homepageMultiPingNodeTaskIds).toEqual({});
+  });
+
+  it("normalizes per-server history days independently of probe overrides", () => {
+    const resolved = normalizeThemeSettings({
+      homepageMultiPingNodeTaskIds: { "node-a": [4, 2, 4] },
+      homepagePingNodeHistoryDays: {
+        " node-a ": [365, 8, 30, 30, 7, 366],
+        "node-b": [],
+        "node-invalid": "30",
+      },
+    } as never);
+
+    expect(resolved.homepagePingNodeHistoryDays).toEqual({ "node-a": [8, 30, 365], "node-b": [] });
+    expect(resolved.homepageMultiPingNodeTaskIds).toEqual({ "node-a": [4, 2] });
+    expect(normalizeThemeSettings({}).homepagePingNodeHistoryDays).toEqual({});
+    expect(DEFAULT_THEME_SETTINGS.homepagePingNodeHistoryDays).toEqual({});
+    expect(
+      normalizeThemeSettings({ homepagePingNodeHistoryDays: [] } as never).homepagePingNodeHistoryDays,
+    ).toEqual({});
+  });
+
+  it("normalizes hourly history settings while preserving explicit empty and special-key entries", () => {
+    const resolved = normalizeThemeSettings({
+      homepageNodeHistoryHours: {
+        " node-a ": [8760, 24, 24, 0, 1.5],
+        "node-b": [],
+        "node-invalid": "24",
+        ["__proto__"]: [1],
+      },
+    } as never);
+    expect(resolved.homepageNodeHistoryHours).toEqual({
+      ["__proto__"]: [1],
+      "node-a": [24, 8760],
+      "node-b": [],
+    });
+    expect(Object.hasOwn(resolved.homepageNodeHistoryHours, "__proto__")).toBe(true);
+    expect(normalizeThemeSettings({}).homepageNodeHistoryHours).toEqual({});
+    expect(DEFAULT_THEME_SETTINGS.homepageNodeHistoryHours).toEqual({});
+  });
+
+  it("keeps hourly and legacy history maps across a JSON settings round trip", () => {
+    const draft = normalizeThemeSettings(JSON.parse(
+      '{"homepagePingNodeHistoryDays":{"node-a":[30],"node-b":[]},"homepageNodeHistoryHours":{"node-a":[1,8760,24,24],"node-b":[],"__proto__":[48]}}',
+    ));
+    const reloaded = normalizeThemeSettings(JSON.parse(JSON.stringify(draft)));
+
+    expect(reloaded.homepagePingNodeHistoryDays).toEqual({ "node-a": [30], "node-b": [] });
+    expect(reloaded.homepageNodeHistoryHours).toEqual({
+      ["__proto__"]: [48],
+      "node-a": [1, 24, 8760],
+      "node-b": [],
+    });
+    expect(Object.hasOwn(reloaded.homepageNodeHistoryHours, "__proto__")).toBe(true);
+    reloaded.homepageNodeHistoryHours["node-a"].push(48);
+    expect(draft.homepageNodeHistoryHours["node-a"]).toEqual([1, 24, 8760]);
+  });
+
+  it("preserves missing and explicit empty history entries across a normalized JSON save and reload", () => {
+    const draft = normalizeThemeSettings({
+      homepageMultiPingNodeTaskIds: { "node-a": [4, 2] },
+      homepagePingNodeHistoryDays: { "node-a": [90, 30, 90], "node-b": [] },
+    });
+    const reloaded = normalizeThemeSettings(JSON.parse(JSON.stringify(draft)));
+
+    expect(reloaded.homepagePingNodeHistoryDays).toEqual({ "node-a": [30, 90], "node-b": [] });
+    expect(Object.hasOwn(reloaded.homepagePingNodeHistoryDays, "node-missing")).toBe(false);
+    expect(reloaded.homepageMultiPingNodeTaskIds).toEqual({ "node-a": [4, 2] });
+
+    // Restoring probe defaults must not reset the independently saved history choices.
+    const clearedProbes = normalizeThemeSettings({ ...reloaded, homepageMultiPingNodeTaskIds: {} });
+    expect(clearedProbes.homepagePingNodeHistoryDays).toEqual(reloaded.homepagePingNodeHistoryDays);
+    expect(clearedProbes.homepageMultiPingNodeTaskIds).toEqual({});
+
+    // Restoring history defaults deletes only that server entry; [] remains an explicit override.
+    const restoredHistory = { ...reloaded.homepagePingNodeHistoryDays };
+    delete restoredHistory["node-a"];
+    const restored = normalizeThemeSettings(
+      JSON.parse(JSON.stringify({ ...reloaded, homepagePingNodeHistoryDays: restoredHistory })),
+    );
+    expect(restored.homepagePingNodeHistoryDays).toEqual({ "node-b": [] });
+    expect(restored.homepageMultiPingNodeTaskIds).toEqual({ "node-a": [4, 2] });
+  });
+
+  it("keeps special history keys and isolates settings from their input and later resolutions", () => {
+    const input = JSON.parse('{"homepagePingNodeHistoryDays":{"__proto__":[90,30],"constructor":[]}}');
+    const resolved = normalizeThemeSettings(input);
+    const reloaded = normalizeThemeSettings(JSON.parse(JSON.stringify(resolved)));
+
+    expect(Object.hasOwn(reloaded.homepagePingNodeHistoryDays, "__proto__")).toBe(true);
+    expect(reloaded.homepagePingNodeHistoryDays["__proto__"]).toEqual([30, 90]);
+    expect(reloaded.homepagePingNodeHistoryDays.constructor).toEqual([]);
+    reloaded.homepagePingNodeHistoryDays["__proto__"].push(365);
+    expect(resolved.homepagePingNodeHistoryDays["__proto__"]).toEqual([30, 90]);
+    expect(input.homepagePingNodeHistoryDays["__proto__"]).toEqual([90, 30]);
+  });
+
+  it("defaults home sort to weight ascending and falls back to a field's natural direction", () => {
+    const base = normalizeThemeSettings({});
+    expect(base.enableHomeSort).toBe(true);
+    expect(base.homeSortField).toBe("default");
+    expect(base.homeSortDirection).toBe("asc");
+
+    // 指定字段但缺省方向 → 回落该字段自然方向(网速为降序)。
+    expect(normalizeThemeSettings({ homeSortField: "speed" } as never).homeSortDirection).toBe("desc");
+    // 非法字段回落 default。
+    expect(normalizeThemeSettings({ homeSortField: "nope" } as never).homeSortField).toBe("default");
+  });
+
+  it("keeps offline-as-online disabled unless explicitly enabled", () => {
+    expect(DEFAULT_THEME_SETTINGS.offlineAsOnline).toBe(false);
+    for (const input of [undefined, null, {}]) {
+      expect(normalizeThemeSettings(input).offlineAsOnline).toBe(false);
+    }
+    expect(normalizeThemeSettings({ offlineAsOnline: true }).offlineAsOnline).toBe(true);
+    for (const value of [false, null, undefined, "true", "false", 1, 0, [], {}]) {
+      expect(normalizeThemeSettings({ offlineAsOnline: value } as never).offlineAsOnline).toBe(false);
+    }
+  });
+
+  it("keeps the desktop screen layout by default and wide screen opt-in only", () => {
+    expect(DEFAULT_THEME_SETTINGS.wideScreenEnabled).toBe(false);
+    for (const input of [undefined, null, {}]) {
+      expect(normalizeThemeSettings(input).wideScreenEnabled).toBe(false);
+    }
+    expect(normalizeThemeSettings({ wideScreenEnabled: true }).wideScreenEnabled).toBe(true);
+    for (const value of [false, null, undefined, "true", "false", 1, 0, [], {}]) {
+      expect(normalizeThemeSettings({ wideScreenEnabled: value } as never).wideScreenEnabled).toBe(
+        false,
+      );
+    }
+  });
+
+  it("preserves the explicit offline display choice across saves without changing other settings", () => {
+    const source = normalizeThemeSettings({
+      defaultAppearance: "dark",
+      showHomeOverview: false,
+      enableHomepageMultiPing: true,
+      homepageMultiPingTaskIds: [4, 2],
+      homepageNodeHistoryHours: { "node-a": [12, 720] },
+      hiddenNodes: ["node-b"],
+    });
+    const enabled = normalizeThemeSettings(
+      JSON.parse(JSON.stringify({ ...source, offlineAsOnline: true })),
+    );
+    expect(enabled.offlineAsOnline).toBe(true);
+    expect(enabled).toEqual({ ...source, offlineAsOnline: true });
+    expect(JSON.stringify(enabled)).not.toBe(JSON.stringify(source));
+
+    const disabled = normalizeThemeSettings(
+      JSON.parse(JSON.stringify({ ...enabled, offlineAsOnline: false })),
+    );
+    expect(disabled).toEqual(source);
+    expect(JSON.stringify(disabled)).toBe(JSON.stringify(source));
+  });
+
+  it("keeps fake ping off unless explicitly enabled", () => {
+    expect(normalizeThemeSettings({}).fakePingForUnbound).toBe(false);
+    expect(normalizeThemeSettings({ fakePingForUnbound: true }).fakePingForUnbound).toBe(true);
+    // 非布尔真值不算显式开启。
+    expect(
+      normalizeThemeSettings({ fakePingForUnbound: "yes" } as never).fakePingForUnbound,
+    ).toBe(false);
+  });
+
+  it("defaults simulated line count to auto and bounds fixed counts", () => {
+    expect(normalizeThemeSettings({}).fakePingLineCount).toBe("auto");
+    expect(normalizeThemeSettings({ fakePingLineCount: 6 }).fakePingLineCount).toBe(6);
+    expect(normalizeThemeSettings({ fakePingLineCount: 50 }).fakePingLineCount).toBe(MAX_FIXED_FAKE_PING_LINES);
+    for (const value of [0, -1, 2.5, "6", null]) {
+      expect(normalizeThemeSettings({ fakePingLineCount: value } as never).fakePingLineCount).toBe("auto");
+    }
+  });
+
+  it("keeps timed home header hiding opt-in and normalizes its duration", () => {
+    const defaults = normalizeThemeSettings({});
+    expect(defaults.enableHomeHeaderAutoHide).toBe(false);
+    expect(defaults.homeHeaderVisibleSeconds).toBe(10);
+
+    expect(
+      normalizeThemeSettings({
+        enableHomeHeaderAutoHide: true,
+        homeHeaderVisibleSeconds: 12.6,
+      }),
+    ).toMatchObject({
+      enableHomeHeaderAutoHide: true,
+      homeHeaderVisibleSeconds: 13,
+    });
+    expect(normalizeThemeSettings({ homeHeaderVisibleSeconds: 0 }).homeHeaderVisibleSeconds).toBe(1);
+    expect(
+      normalizeThemeSettings({ homeHeaderVisibleSeconds: 9999 }).homeHeaderVisibleSeconds,
+    ).toBe(3600);
+  });
+
+  it("hides the admin entry only from logged-out visitors when explicitly enabled", () => {
+    const defaults = normalizeThemeSettings({});
+    expect(defaults.hideAdminEntryWhenLoggedOut).toBe(false);
+    expect(shouldShowAdminEntry(defaults, false)).toBe(true);
+
+    const visitorHidden = normalizeThemeSettings({
+      hideAdminEntryWhenLoggedOut: true,
+    });
+    expect(shouldShowAdminEntry(visitorHidden, false)).toBe(false);
+    expect(shouldShowAdminEntry(visitorHidden, true)).toBe(true);
+
+    // 旧字段继续作为全局总开关，避免改变存量手工配置的行为。
+    const legacyDisabled = normalizeThemeSettings({ enableAdminButton: false });
+    expect(shouldShowAdminEntry(legacyDisabled, false)).toBe(false);
+    expect(shouldShowAdminEntry(legacyDisabled, true)).toBe(false);
+  });
+
+  it("can hide costs from guests without affecting logged-in administrators", () => {
+    const defaults = normalizeThemeSettings({});
+    expect(defaults.showCostsToGuests).toBe(true);
+    expect(canViewCosts(defaults, false)).toBe(true);
+
+    const privateCosts = normalizeThemeSettings({ showCostsToGuests: false });
+    expect(canViewCosts(privateCosts, false)).toBe(false);
+    expect(canViewCosts(privateCosts, true)).toBe(true);
+  });
+
+  it("parses hiddenNodes from a delimited string and dedupes", () => {
+    expect(normalizeThemeSettings({}).hiddenNodes).toEqual([]);
+    expect(
+      normalizeThemeSettings({ hiddenNodes: "节点A, 节点A\nuuid-1；节点B" } as never).hiddenNodes,
+    ).toEqual(["节点A", "uuid-1", "节点B"]);
+  });
+});

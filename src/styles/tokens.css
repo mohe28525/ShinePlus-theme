@@ -1,0 +1,204 @@
+/* ShinePlus 配色 tokens（深空蓝重着色，基于上游 LuminaPlus）。
+   亮色：主强调色 #3b82f6 -> #2563eb，深调 #2f5be0 -> #1d4ed8，底色 #f4f4f5 -> #eef2f7。
+   暗色：画布/卡片由灰蓝 #212830/#262c36/#2a313c/#151b23 -> 深海军 #0b1220/#0f172a/#16233d/#070d18，
+   主强调色 #539bf5 -> #60a5fa，深调 #4184e4 -> #3b82f6。其余语义色（绿/红/琥珀等）未动。 */
+
+/* token 只声明在根元素上：用 :root 限定，避免卡片等带 data-appearance 的元素
+   重新声明 token、把写在 <html> 上的自定义配色覆盖给“盖住”（大卡文字/图标曾因此不生效）。 */
+:root,
+:root[data-appearance="light"] {
+  --bg-0: #eef2f7;
+
+  --surface: #ffffff;
+  --surface-elev: #ffffff;
+  --surface-sunken: #eef2f7;
+
+  --border: rgba(24, 24, 27, 0.08);
+  --border-subtle: rgba(24, 24, 27, 0.06);
+  --border-strong: rgba(24, 24, 27, 0.13);
+  --hairline: rgba(24, 24, 27, 0.08);
+
+  --text-primary: #18181b;
+  --text-secondary: #52525b;
+  --text-tertiary: #71717a;
+  --text-on-strong: #ffffff;
+
+  --fill-secondary: rgba(24, 24, 27, 0.1);
+  --fill-tertiary: rgba(24, 24, 27, 0.05);
+
+  --hover-bg: #eef2f7;
+
+  --progress-bg: #e4e4e7;
+  --progress-cpu: #2563eb;
+  --progress-memory: #8b5cf6;
+  --progress-swap: #6366f1;
+  --progress-disk: #e97b35;
+  --progress-network: #10b981;
+  --progress-load: #ec4899;
+  /* compact 卡分段流量条的 heat 曲线 —— 与大卡 OKLCH trafficQuotaSegmentColor()
+     的色标一致(metricTone.ts),`in oklch` 插值使各档感知均匀、相邻色不互相污浊。
+     色相 green→chartreuse→yellow→orange→red,亮度在 yellow 处最高,绿色只占约 10%。
+     compact 条会在其上叠一层中性遮罩,覆盖到 --compact-gauge-fill 处。
+     OKLCH 需 2023+ 浏览器,与主题 color-mix() 的基线一致。 */
+  --traffic-heat-spectrum: linear-gradient(
+    to right in oklch,
+    oklch(0.72 0.16 150) 0%,
+    oklch(0.72 0.16 150) 10%,
+    oklch(0.8 0.18 128) 28%,
+    oklch(0.86 0.18 110) 44%,
+    oklch(0.8 0.18 85) 58%,
+    oklch(0.72 0.19 62) 72%,
+    oklch(0.65 0.21 40) 86%,
+    oklch(0.6 0.22 27) 100%
+  );
+
+  --status-success: #2f9e65;
+  --status-warning: #e9a23b;
+  --status-error: #dc2626;
+  --status-info: #2563eb;
+  /* 延迟状态阶梯：绿 → 黄绿 → 偏黄绿 → 暖金黄 → 红，避免高延迟档突兀跳橙。 */
+  --latency-excellent: #2fc66e;
+  --latency-good: #9fe339;
+  --latency-moderate: #cbd83a;
+  --latency-elevated: #e2a928;
+  --latency-critical: #dc2626;
+  /* 品牌强调色,Spinner 转动弧、ThemeManage 复选框等引用。 */
+  --accent-500: #2563eb;
+  /* 品牌深调:比 --accent-500 更沉、微偏靛,只用于主 CTA / 报头 / 激活态渐变的暗端,
+     让品牌蓝有「azure→indigo」的体积感而非一块平涂色。数据色(--progress-cpu 等)不受影响。 */
+  --accent-strong: #1d4ed8;
+  /* 速率热力四档(现实可见区间):B/s 超低速绿 → KB/s 低速琥珀 → MB/s 高速橙 → GB/s 及以上 急速红。 */
+  --speed-idle: #3aa76a;
+  --speed-low: #d9992b;
+  --speed-high: #e07a35;
+  --speed-max: #d6463d;
+  /* 流量上/下行方向色（图标、出站/入站箭头） */
+  --traffic-up: #2563eb;
+  --traffic-down: #2f9e65;
+  --status-online: #2f9e65;
+  --status-offline: #dc2626;
+
+  --tag-red-bg: #fee2e2;
+  --tag-red-fg: #b91c1c;
+  --tag-gray-bg: #e5e5e5;
+  --tag-gray-fg: #3f3f46;
+
+  --ring: rgba(37, 99, 235, 0.35);
+
+  /* 画布氛围层(只在纯色模式可见——透明模式的 body::before 图片会盖住 <html> 背景)。
+     顶部一道极淡的品牌冷光,给平铺画布一点「顶光」的纵深;亮色下几乎不可察,仅去掉死板。 */
+  --canvas-glow: radial-gradient(
+    1100px 560px at 50% -8%,
+    color-mix(in srgb, var(--accent-500) 5%, transparent) 0%,
+    transparent 60%
+  );
+}
+
+:root[data-appearance="dark"] {
+  /* --dark-depth 只加深画布，卡片与边框仍保留层级。 */
+  --bg-0: color-mix(in srgb, #0b1220, #000000 calc(var(--dark-depth, 0) * 1%));
+
+  --surface: color-mix(in srgb, #0f172a, #05080f calc(var(--dark-depth, 0) * 1%));
+  --surface-elev: color-mix(in srgb, #16233d, #0a1120 calc(var(--dark-depth, 0) * 1%));
+  --surface-sunken: color-mix(in srgb, #070d18, #02040a calc(var(--dark-depth, 0) * 1%));
+
+  --border: color-mix(in srgb, #2b3a52, #1e293b calc(var(--dark-depth, 0) * 1%));
+  --border-subtle: color-mix(in srgb, rgba(43, 58, 82, 0.7), rgba(30, 41, 59, 0.72) calc(var(--dark-depth, 0) * 1%));
+  --border-strong: color-mix(in srgb, #475569, #334155 calc(var(--dark-depth, 0) * 1%));
+  --hairline: color-mix(in srgb, rgba(43, 58, 82, 0.7), rgba(30, 41, 59, 0.72) calc(var(--dark-depth, 0) * 1%));
+
+  --text-primary: #d1d7e0;
+  --text-secondary: #b7bdc8;
+  --text-tertiary: #9198a1;
+  --text-on-strong: #0b1220;
+
+  --fill-secondary: rgba(101, 108, 118, 0.2);
+  --fill-tertiary: rgba(101, 108, 118, 0.12);
+
+  --hover-bg: color-mix(in srgb, #1e293b, #0f172a calc(var(--dark-depth, 0) * 1%));
+
+  --progress-bg: color-mix(in srgb, #1e293b, #16233d calc(var(--dark-depth, 0) * 1%));
+  --progress-cpu: #60a5fa;
+  --progress-memory: #b083f0;
+  --progress-swap: #986ee2;
+  --progress-disk: #e0823d;
+  --progress-network: #57ab5a;
+  --progress-load: #e275ad;
+  /* --traffic-heat-spectrum 不重定义,继承 :root 的 OKLCH heat 曲线(dark 轨道上同样清晰)。 */
+
+  --status-success: #57ab5a;
+  --status-warning: #daaa3f;
+  --status-error: #f47067;
+  --status-info: #60a5fa;
+  --latency-excellent: #2fc66e;
+  --latency-good: #9fe339;
+  --latency-moderate: #cbd83a;
+  --latency-elevated: #e2a928;
+  --latency-critical: #f47067;
+  --accent-500: #60a5fa;
+  --accent-strong: #3b82f6;
+  --speed-idle: #57ab5a;
+  --speed-low: #daaa3f;
+  --speed-high: #e0823d;
+  --speed-max: #f47067;
+  /* 流量上/下行方向色（图标、出站/入站箭头） */
+  --traffic-up: #60a5fa;
+  --traffic-down: #57ab5a;
+  --status-online: #57ab5a;
+  --status-offline: #f47067;
+
+  --tag-red-bg: rgba(244, 112, 103, 0.16);
+  --tag-red-fg: #ffb8b0;
+  --tag-gray-bg: rgba(145, 152, 161, 0.18);
+  --tag-gray-fg: #d1d7e0;
+
+  --ring: rgba(96, 165, 250, 0.5);
+
+  --canvas-glow: none;
+}
+
+/* 标签配色 — DStatus 风格 pill,按标签颜色名取色 */
+[data-tag="ruby"],
+[data-tag="red"],
+[data-tag="tomato"],
+[data-tag="crimson"] {
+  --tag-bg: var(--tag-red-bg);
+  --tag-fg: var(--tag-red-fg);}
+[data-tag="gold"],
+[data-tag="amber"],
+[data-tag="yellow"] {
+  --tag-bg: rgba(233, 162, 59, 0.16);
+  --tag-fg: #e9a23b;}
+[data-tag="orange"],
+[data-tag="bronze"],
+[data-tag="brown"] {
+  --tag-bg: rgba(233, 123, 53, 0.16);
+  --tag-fg: #e97b35;}
+[data-tag="green"],
+[data-tag="grass"],
+[data-tag="mint"],
+[data-tag="jade"],
+[data-tag="lime"] {
+  --tag-bg: rgba(84, 180, 132, 0.16);
+  --tag-fg: #54b484;}
+[data-tag="blue"],
+[data-tag="sky"],
+[data-tag="cyan"],
+[data-tag="teal"] {
+  --tag-bg: rgba(78, 129, 238, 0.16);
+  --tag-fg: #4e81ee;}
+[data-tag="violet"],
+[data-tag="purple"],
+[data-tag="plum"],
+[data-tag="iris"],
+[data-tag="indigo"],
+[data-tag="pink"] {
+  --tag-bg: rgba(157, 90, 239, 0.16);
+  --tag-fg: #9d5aef;}
+[data-tag="slate"] {
+  --tag-bg: rgba(100, 116, 139, 0.16);
+  --tag-fg: #64748b;}
+[data-tag="gray"],
+[data-tag=""] {
+  --tag-bg: var(--tag-gray-bg);
+  --tag-fg: var(--tag-gray-fg);}
