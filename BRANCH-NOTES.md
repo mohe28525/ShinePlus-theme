@@ -12,7 +12,7 @@
 
 ### 改名（LuminaPlus → ShinePlus）
 
-- `theme.json`：name/short = `ShinePlus`，author 2026-12-19 按 Shine 要求改为 `mohe28525`（hub 显示用；上游署名保留在 README/LICENSE）；url 原保持上游仓库，2026-12-19 改为本仓库 `https://github.com/mohe28525/ShinePlus-theme`——hub 点更新时按 theme.json 的 url 显示/拉取源码，指向 kure29 会拉错仓库；同次版本升 0.2.15（Shine 指定）发新 Release 让 hub 能拉到修正版
+- `theme.json`：name/short = `ShinePlus`，author 2026-12-19 按 Shine 要求改为 `mohe28525`（hub 显示用；上游署名保留在 README/LICENSE）；url 原保持上游仓库，2026-12-19 改为本仓库 `https://github.com/mohe28525/ShinePlus-theme`——hub 点更新时按 theme.json 的 url 显示/拉取源码，指向 kure29 会拉错仓库；版本先升 0.2.15（Shine 指定）发 Release；author 改动推送时 0.2.15 标签已发布（指向 35c15d3、不含 author 改动），故再升 0.2.16 发新 Release 让 hub 能拉到作者显示修正版
 - `package.json` / `package-lock.json`：name = `monitor-theme-shineplus`，version 保持 0.2.12
 - `src/services/api.ts`：`THEME_SHORT = "ShinePlus"`，主题配置接口变为 `/api/themes/ShinePlus/config`（原 `/api/themes/LuminaPlus/config`）；`DEV_MOCK_SESSION_KEY` 相应改名
 - localStorage / sessionStorage 键：`monitor-luminaplus:*` → `monitor-shineplus:*`，`monitor:luminaplus:*` → `monitor:shineplus:*`，`lumina-renewal-reminders-v1` → `shineplus-renewal-reminders-v1`，`monitor-theme-luminaplus:settings` → `monitor-theme-shineplus:settings`

@@ -1,7 +1,7 @@
 {
   "name": "monitor-theme-shineplus",
   "private": true,
-  "version": "0.2.15",
+  "version": "0.2.16",
   "type": "module",
   "description": "ShinePlus public status theme for monitor",
   "author": "mohe28525",
