@@ -4,7 +4,7 @@
   "version": "0.2.15",
   "type": "module",
   "description": "ShinePlus public status theme for monitor",
-  "author": "kure29",
+  "author": "mohe28525",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

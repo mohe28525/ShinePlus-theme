@@ -6,13 +6,13 @@
 - 精确提交：`cbc6472fc7b1d707cc44d8863f6751b9ab606293`（分支 `shineplus`，以该提交为起点）
 - 上游版本：0.2.12（注意：xiaoxiong996 的 fork 是 v0.2.13，含 fork 自己的改动）
 - fork 功能移植（2026-12-06）：按用户明确授权，在本地把 fork `xiaoxiong996/Monitor-Theme-LuminaPlus` 主分支提交 `e9f7cf8`（v0.2.13）相对上游 `cbc6472` 的 3 个提交（`9571a94`、`ffcb14b`、`e9f7cf8`，48 个文件，+3099/−505 行）按顺序 cherry-pick 到本分支，提交依次为 `b749bc5`、`adc09c5`、`3fa56e7`，标识已统一改为 ShinePlus、配色保持深空蓝。**没有在 GitHub 上 fork 那个仓库，也没有推送任何内容**；fork 仅作为本地移植参考。
-- 许可证：MIT，保留原 LICENSE（Copyright (c) 2026 Shanyang242），README 与 theme.json 中保留上游作者署名（kure29 / Komari LuminaPlus 原作者），不声称独自创作。fork 作者 suna 的署名保留在移植说明文件 `CHANGES-offline-display-suna.txt` 中。
+- 许可证：MIT，保留原 LICENSE（Copyright (c) 2026 Shanyang242），README 中保留上游作者署名（kure29 / Komari LuminaPlus 原作者），不声称独自创作。fork 作者 suna 的署名保留在移植说明文件 `CHANGES-offline-display-suna.txt` 中。
 
 ## 改了什么：仅改名 + 重着色，功能未动
 
 ### 改名（LuminaPlus → ShinePlus）
 
-- `theme.json`：name/short = `ShinePlus`，author 保持 `kure29`（上游署名）；url 原保持上游仓库，2026-12-19 改为本仓库 `https://github.com/mohe28525/ShinePlus-theme`——hub 点更新时按 theme.json 的 url 显示/拉取源码，指向 kure29 会拉错仓库；同次版本升 0.2.15（Shine 指定）发新 Release 让 hub 能拉到修正版
+- `theme.json`：name/short = `ShinePlus`，author 2026-12-19 按 Shine 要求改为 `mohe28525`（hub 显示用；上游署名保留在 README/LICENSE）；url 原保持上游仓库，2026-12-19 改为本仓库 `https://github.com/mohe28525/ShinePlus-theme`——hub 点更新时按 theme.json 的 url 显示/拉取源码，指向 kure29 会拉错仓库；同次版本升 0.2.15（Shine 指定）发新 Release 让 hub 能拉到修正版
 - `package.json` / `package-lock.json`：name = `monitor-theme-shineplus`，version 保持 0.2.12
 - `src/services/api.ts`：`THEME_SHORT = "ShinePlus"`，主题配置接口变为 `/api/themes/ShinePlus/config`（原 `/api/themes/LuminaPlus/config`）；`DEV_MOCK_SESSION_KEY` 相应改名
 - localStorage / sessionStorage 键：`monitor-luminaplus:*` → `monitor-shineplus:*`，`monitor:luminaplus:*` → `monitor:shineplus:*`，`lumina-renewal-reminders-v1` → `shineplus-renewal-reminders-v1`，`monitor-theme-luminaplus:settings` → `monitor-theme-shineplus:settings`
