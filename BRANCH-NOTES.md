@@ -12,12 +12,12 @@
 
 ### 改名（LuminaPlus → ShinePlus）
 
-- `theme.json`：name/short = `ShinePlus`，version 保持 0.2.12，author 保持 `kure29`，url 保持上游仓库 `https://github.com/kure29/Monitor-Theme-LuminaPlus`
+- `theme.json`：name/short = `ShinePlus`，author 保持 `kure29`（上游署名）；url 原保持上游仓库，2026-12-19 改为本仓库 `https://github.com/mohe28525/ShinePlus-theme`——hub 点更新时按 theme.json 的 url 显示/拉取源码，指向 kure29 会拉错仓库；同次版本升 0.2.14 发新 Release 让 hub 能拉到修正版
 - `package.json` / `package-lock.json`：name = `monitor-theme-shineplus`，version 保持 0.2.12
 - `src/services/api.ts`：`THEME_SHORT = "ShinePlus"`，主题配置接口变为 `/api/themes/ShinePlus/config`（原 `/api/themes/LuminaPlus/config`）；`DEV_MOCK_SESSION_KEY` 相应改名
 - localStorage / sessionStorage 键：`monitor-luminaplus:*` → `monitor-shineplus:*`，`monitor:luminaplus:*` → `monitor:shineplus:*`，`lumina-renewal-reminders-v1` → `shineplus-renewal-reminders-v1`，`monitor-theme-luminaplus:settings` → `monitor-theme-shineplus:settings`
 - 其余标识：`index.html`（标题/keywords/og/twitter/meta theme-color）、`public/manifest.json`、`src/pages/ThemeManage.tsx`、`src/components/shell/ErrorBoundary.tsx`、`src/dev/mockApi.ts`、`src/hooks/*`、`src/utils/background.ts`、`src/utils/cost.ts`、测试文件、`src/styles/tokens.css` 与 `surface.css` 的注释、`.github/workflows/release.yml` 的 artifact 名
-- 保留的 LuminaPlus 字样（有意的）：README 中上游来源/致谢链接、theme.json 的 url、tokens.css 注释中“基于上游 LuminaPlus”一句
+- 保留的 LuminaPlus 字样（有意的）：README 中上游来源/致谢链接、tokens.css 注释中“基于上游 LuminaPlus”一句（theme.json 的 url 已于 2026-12-19 改指本仓库，见上）
 - 未改逻辑、API（除主题短名外）、功能与数据处理；未新增依赖，未新增外部网络请求。
 
 ### 重着色：深空蓝（Deep Space Blue），只改颜色 token

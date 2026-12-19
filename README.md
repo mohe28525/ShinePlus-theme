@@ -6,7 +6,7 @@ ShinePlus 是为 [monitor](https://github.com/monitor-probe/monitor) 移植的�
 
 本项目基于 [Komari-Theme-LuminaPlus](https://github.com/shanyang242/Komari-Theme-LuminaPlus) 移植，并继续遵循 MIT 许可证。
 
-上游维护仓库与发布地址：[kure29/Monitor-Theme-LuminaPlus](https://github.com/kure29/Monitor-Theme-LuminaPlus)
+本仓库与发布地址：[mohe28525/ShinePlus-theme](https://github.com/mohe28525/ShinePlus-theme)（hub 更新从这里拉取）；上游来源：[kure29/Monitor-Theme-LuminaPlus](https://github.com/kure29/Monitor-Theme-LuminaPlus)
 
 功能移植来源：[xiaoxiong996/Monitor-Theme-LuminaPlus](https://github.com/xiaoxiong996/Monitor-Theme-LuminaPlus)（提交 `e9f7cf8`，v0.2.13），保留原作者署名及 MIT 许可证。
 
